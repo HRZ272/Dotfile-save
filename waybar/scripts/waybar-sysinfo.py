@@ -68,7 +68,9 @@ FONT         = 'JetBrainsMono Nerd Font'
 ANIM_FPS     = 60
 OPEN_DUR     = 0.55
 CLOSE_DUR    = 0.26
-IDLE_FPS     = 20            # частота перерисовки в покое (aurora-фон)
+DATA_FPS     = 30            # пока плавно «доезжают» значения (кольца/столбики)
+IDLE_FPS     = 12            # в полном покое (мигающие иконки)
+BG_FPS       = 4             # как часто пересчитывать aurora-фон (он кэшируется в картинку)
 
 TOGGLE       = True          # повторный запуск закрывает окно
 
@@ -159,7 +161,18 @@ def soft_shadow(cr, x, y, w, h, r, rgb, alpha, spread, steps=9):
         cr.fill()
 
 
+_LAYOUTS = {}
+
+
 def make_layout(cr, text, size, bold=False, spacing=0.0):
+    """Раскладки кэшируются: текст почти не меняется между кадрами, шейпить его каждый раз незачем."""
+    key = (text, size, bold, spacing)
+    lay = _LAYOUTS.get(key)
+    if lay is not None:
+        PangoCairo.update_layout(cr, lay)
+        return lay
+    if len(_LAYOUTS) > 500:
+        _LAYOUTS.clear()
     lay = PangoCairo.create_layout(cr)
     fd = Pango.FontDescription()
     fd.set_family(FONT)
@@ -171,6 +184,7 @@ def make_layout(cr, text, size, bold=False, spacing=0.0):
         al.insert(Pango.attr_letter_spacing_new(int(spacing * Pango.SCALE)))
         lay.set_attributes(al)
     lay.set_text(text, -1)
+    _LAYOUTS[key] = lay
     return lay
 
 
@@ -261,7 +275,39 @@ def read_num(path):
         return None
 
 
+_TEMP_FILE = None          # None — ещё не искали, '' — не нашли (падаем на psutil)
+
+
+def _find_temp_file():
+    for hw in sorted(glob.glob('/sys/class/hwmon/hwmon*')):
+        try:
+            with open(hw + '/name') as f:
+                name = f.read().strip()
+        except OSError:
+            continue
+        if name not in ('coretemp', 'k10temp', 'zenpower'):
+            continue
+        for lab in sorted(glob.glob(hw + '/temp*_label')):
+            try:
+                with open(lab) as f:
+                    l = f.read().strip().lower()
+            except OSError:
+                continue
+            if any(k in l for k in ('package', 'tctl', 'tdie')):
+                return lab.replace('_label', '_input')
+        if os.path.exists(hw + '/temp1_input'):
+            return hw + '/temp1_input'
+    return ''
+
+
 def read_cpu_temp():
+    global _TEMP_FILE
+    if _TEMP_FILE is None:
+        _TEMP_FILE = _find_temp_file()
+    if _TEMP_FILE:
+        v = read_num(_TEMP_FILE)
+        if v is not None:
+            return v / 1000.0
     try:
         temps = psutil.sensors_temperatures()
     except Exception:
@@ -299,6 +345,7 @@ class Stats:
         self.uptime = 0
 
         self._gpu_be = None
+        self._nv_proc = None
         self._net_prev = None
         self._boot = psutil.boot_time()
         self._stop = threading.Event()
@@ -346,19 +393,9 @@ class Stats:
             self._gpu_be = self._detect_gpu()
         be = self._gpu_be
         if be == 'nvidia':
-            try:
-                r = subprocess.run(
-                    ['nvidia-smi',
-                     '--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu',
-                     '--format=csv,noheader,nounits'],
-                    capture_output=True, text=True, timeout=2)
-                a = [x.strip() for x in r.stdout.strip().splitlines()[0].split(',')]
-                self.gpu_pct = float(a[0])
-                self.gpu_mem_used = int(float(a[1])) * 1024 ** 2
-                self.gpu_mem_total = int(float(a[2])) * 1024 ** 2
-                self.gpu_temp = float(a[3])
-            except Exception:
-                self.gpu_pct = -1.0
+            if self._nv_proc is None:          # запускаем один раз, дальше он сам печатает раз в секунду
+                threading.Thread(target=self._nvidia_stream, daemon=True).start()
+                self._nv_proc = False
         elif be != 'none':
             busy = read_num(be + '/gpu_busy_percent')
             if busy is None:
@@ -373,6 +410,26 @@ class Stats:
                 if v is not None:
                     self.gpu_temp = v / 1000.0
                     break
+
+    def _nvidia_stream(self):
+        try:
+            self._nv_proc = subprocess.Popen(
+                ['nvidia-smi',
+                 '--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu',
+                 '--format=csv,noheader,nounits', '-l', '1'],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        except OSError:
+            self.gpu_pct = -1.0
+            return
+        for line in self._nv_proc.stdout:
+            try:
+                a = [x.strip() for x in line.split(',')]
+                self.gpu_pct = float(a[0])
+                self.gpu_mem_used = int(float(a[1])) * 1024 ** 2
+                self.gpu_mem_total = int(float(a[2])) * 1024 ** 2
+                self.gpu_temp = float(a[3])
+            except (ValueError, IndexError):
+                self.gpu_pct = -1.0
 
     # ── диски ──
     def _read_disks(self):
@@ -431,6 +488,11 @@ class Stats:
 
     def stop(self):
         self._stop.set()
+        if self._nv_proc:
+            try:
+                self._nv_proc.terminate()
+            except Exception:
+                pass
 
 
 # ═════════════════════════════════════════════════════════════
@@ -639,6 +701,8 @@ class Card:
         self.disk_s = [0.0] * nd
         self.net_scale = 100 * 1024.0
         self.moving = False
+        self._bg = None            # кэш: тень + aurora-фон одной картинкой
+        self._bg_t = -1e9
 
     # ── логика ──
     def start_open(self, now):
@@ -651,7 +715,7 @@ class Card:
 
         def ease(cur, tgt):
             nonlocal mv
-            if abs(tgt - cur) > 0.15:
+            if abs(tgt - cur) > 0.4:
                 mv = True
             return cur + (tgt - cur) * k
 
@@ -677,13 +741,12 @@ class Card:
             tl.hover.t = 1.0 if tl is self.hov else 0.0
             tl.hover.update(dt)
 
-    def busy(self, now):
-        if self.moving:
-            return True
+    def mode(self):
+        """2 — идёт анимация появления/hover (полный FPS), 1 — доезжают значения, 0 — покой."""
         for tl in self.tiles:
             if tl.enter < 1.0 or not tl.hover.settled:
-                return True
-        return False
+                return 2
+        return 1 if self.moving else 0
 
     def on_motion(self, x, y):
         self.hov = None
@@ -699,18 +762,50 @@ class Card:
     def draw(self, cr, now):
         t = now - self.t0
         W, H = CARD_W, self.H
-        soft_shadow(cr, 0, 5, W, H, CARD_RADIUS, (0, 0, 0), 0.50, 15, 9)
-        soft_shadow(cr, 0, 0, W, H, CARD_RADIUS, LAVENDER, 0.15, 13, 8)
+        if self._bg is None or t - self._bg_t >= 1.0 / BG_FPS:
+            self._render_bg(cr, t)
+        cr.save()
+        cr.translate(-M, -M)
+        cr.set_source_surface(self._bg, 0, 0)
+        cr.paint()
+        cr.restore()
 
         cr.save()
         rrect(cr, 0, 0, W, H, CARD_RADIUS)
         cr.clip()
-        self._draw_bg(cr, t)
         self._draw_header(cr, t)
         for tl in self.tiles:
             self._draw_tile(cr, tl, now, t)
         cr.restore()
         self._draw_border(cr)
+
+    def _render_bg(self, cr, t):
+        """Тени + градиенты + aurora — самая дорогая часть кадра. Рисуем в картинку
+        BG_FPS раз в секунду, а в остальные кадры просто копируем её."""
+        W, H = CARD_W, self.H
+        try:
+            sx, sy = cr.get_target().get_device_scale()
+        except Exception:
+            sx = sy = 1.0
+        if self._bg is None:
+            self._bg = cairo.ImageSurface(cairo.FORMAT_ARGB32,
+                                          int(math.ceil((W + 2 * M) * sx)),
+                                          int(math.ceil((H + 2 * M) * sy)))
+            self._bg.set_device_scale(sx, sy)
+        c = cairo.Context(self._bg)
+        c.set_operator(cairo.OPERATOR_SOURCE)
+        c.set_source_rgba(0, 0, 0, 0)
+        c.paint()
+        c.set_operator(cairo.OPERATOR_OVER)
+        c.translate(M, M)
+        soft_shadow(c, 0, 5, W, H, CARD_RADIUS, (0, 0, 0), 0.50, 15, 9)
+        soft_shadow(c, 0, 0, W, H, CARD_RADIUS, LAVENDER, 0.15, 13, 8)
+        c.save()
+        rrect(c, 0, 0, W, H, CARD_RADIUS)
+        c.clip()
+        self._draw_bg(c, t)
+        c.restore()
+        self._bg_t = t
 
     def _draw_bg(self, cr, t):
         W, H = CARD_W, self.H
@@ -1194,7 +1289,9 @@ class SysinfoPopup(Gtk.Window):
             self._margin = iy
 
         self.card.update(dt, now)
-        if busy_win or self.card.busy(now) or now - self._last_draw > 1.0 / IDLE_FPS:
+        mode = self.card.mode()
+        fps = ANIM_FPS if (busy_win or mode == 2) else DATA_FPS if mode == 1 else IDLE_FPS
+        if now - self._last_draw >= 1.0 / fps - 0.004:
             self._last_draw = now
             self.canvas.queue_draw()
         return True

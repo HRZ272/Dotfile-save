@@ -1,0 +1,51 @@
+{
+  "_help": "crystal = как сейчас (ничего не меняется). hole = чёрно-оранжевая. map: цвета Catppuccin Mocha -> ember; неизвестные цвета перекрашиваются автоматически.",
+  "hypr": {
+    "crystal": {
+      "general:col.active_border": "rgba(b4befeee)",
+      "general:col.inactive_border": "rgb(000000)"
+    },
+    "hole": {
+      "general:col.active_border": "rgba(ff9a3cee) rgba(ff5a1fee) 45deg",
+      "general:col.inactive_border": "rgba(3a2412aa)"
+    }
+  },
+  "files": [
+    {
+      "path": "~/.config/waybar/style.css",
+      "reload": "pkill -SIGUSR2 waybar"
+    }
+  ],
+  "wallpaper": {
+    "crystal": "swaybg -i \"/home/horizon/Загрузки/dark-star.jpg\" -m fill",
+    "hole": "swaybg -i \"/home/horizon/Загрузки/black-hole.jpg\" -m fill"
+  },
+  "map": {
+    "f5e0dc": "ffe2cc",
+    "f2cdcd": "ffcfa8",
+    "f5c2e7": "ffb38a",
+    "cba6f7": "ff7a2f",
+    "f38ba8": "ff5a3c",
+    "eba0ac": "e0623a",
+    "fab387": "ffb86b",
+    "f9e2af": "ffd08a",
+    "a6e3a1": "c9b458",
+    "94e2d5": "ffa94d",
+    "89dceb": "ffc27a",
+    "74c7ec": "ff9a3c",
+    "89b4fa": "ffa24d",
+    "b4befe": "ff9a3c",
+    "cdd6f4": "f4ece2",
+    "bac2de": "d8c7b0",
+    "a6adc8": "c9b9a6",
+    "9399b2": "a89886",
+    "7f849c": "8a7a68",
+    "6c7086": "6b5a48",
+    "585b70": "4a3320",
+    "45475a": "3a2412",
+    "313244": "241609",
+    "1e1e2e": "0a0705",
+    "181825": "060403",
+    "11111b": "000000"
+  }
+}

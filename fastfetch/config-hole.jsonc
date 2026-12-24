@@ -1,0 +1,121 @@
+
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+
+    "logo": {
+        "source": "~/.config/fastfetch/cachyorange.png",
+        "cache": "regen",
+        "type": "auto",
+        "height": 15,
+        "preserveAspectRatio": true,
+        "padding": {
+            "top": 0,
+            "right": 2,
+            "left": 1
+        }
+    },
+
+    "display": {
+        "separator": " "
+    },
+
+    "modules": [
+        {
+            "type": "title",
+            "outputColor": "bright_yellow",
+            "format": "\u001b[38;2;255;145;50m┌────────────────────────────────────────────┐"
+        },
+        {
+            "type": "host",
+            "key": " Host",
+            "keyColor": "#FF963C",
+            "outputColor": "#FFD2A0",
+            "format": "{name}"
+        },
+        {
+            "type": "display",
+            "key": "│󰹑 Display",
+            "keyColor": "#FF963C",
+            "outputColor": "#FFB66B",
+            "format": "{name} {width}x{height} @ {refresh-rate}Hz {inch}″"
+        },
+        {
+            "type": "cpu",
+            "key": "│󰻠 CPU",
+            "keyColor": "#FF963C",
+            "outputColor": "#FFD2A0",
+            "format": "{name}"
+        },
+        {
+            "type": "gpu",
+            "key": "│󰍛 GPU",
+            "keyColor": "#FF963C",
+            "outputColor": "#FFB66B",
+            "format": "{vendor} {name}"
+        },
+        {
+            "type": "memory",
+            "key": "│󰘚 RAM",
+            "keyColor": "#FF963C",
+            "outputColor": "#FFD2A0"
+        },
+        {
+            "type": "disk",
+            "key": "│󰋊 Disk",
+            "keyColor": "#FF963C",
+            "outputColor": "#FFB66B",
+            "format": "{size-used} / {size-total} ({size-percentage}) {filesystem}"
+        },
+        {
+            "type": "custom",
+            "format": "\u001b[38;2;255;145;50m├────────────────────────────────────────────┤"
+        },
+        {
+            "type": "os",
+            "key": "󰌽 OS",
+            "keyColor": "#FFAA50",
+            "outputColor": "#FFE0BD"
+        },
+        {
+            "type": "de",
+            "key": "│ DE",
+            "keyColor": "#FFAA50",
+            "outputColor": "#FFD2A0"
+        },
+        {
+            "type": "wm",
+            "key": "│ WM",
+            "keyColor": "#FFAA50",
+            "outputColor": "#FFD2A0"
+        },
+        {
+            "type": "kernel",
+            "key": "│ Kernel",
+            "keyColor": "#FFAA50",
+            "outputColor": "#FFE0BD"
+        },
+        {
+            "type": "packages",
+            "key": "│󰏖 Packages",
+            "keyColor": "#FFAA50",
+            "outputColor": "#FFD2A0"
+        },
+        {
+            "type": "shell",
+            "key": "│ Shell",
+            "keyColor": "#FFAA50",
+            "outputColor": "#FFE0BD"
+        },
+        {
+            "type": "command",
+            "key": "│ Age",
+            "keyColor": "#FFAA50",
+            "outputColor": "#FFD2A0",
+            "text": "echo $((($(date +%s) - $(stat -c %W /)) / 86400)) days"
+        },
+        {
+            "type": "title",
+            "format": "\u001b[38;2;255;145;50m└────────────────────────────────────────────┘"
+        }
+    ]
+}

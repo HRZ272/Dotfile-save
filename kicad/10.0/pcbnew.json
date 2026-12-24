@@ -508,15 +508,15 @@
   },
   "system": {
     "file_history": [
+      "/home/horizon/Загрузки/02_Дипломы/Дипломы финал/F/Хачатуров/Сдача/АХ3/AX3.kicad_pcb",
+      "/home/horizon/Загрузки/02_Дипломы/Дипломы финал/F/Липатров/Сдача/ДЛ/ДЛ.kicad_pcb",
       "/home/horizon/.var/app/org.telegram.desktop/data/TelegramDesktop/tdata/temp_data/Сдача/АХ3/AX3.kicad_pcb",
       "/home/horizon/Загрузки/Diploma/Дипломы финал/F/Я/Диплом (сдача)/курсач/курсач.kicad_pcb",
       "/home/horizon/Загрузки/Diploma/курсач/курсач.kicad_pcb",
       "/run/media/War Thunder/Вся флешка/курсач/курсач.kicad_pcb",
       "/run/media/War Thunder/Вся флешка/не мои/ДЛ/ДЛ/ДЛ.kicad_pcb",
       "/run/media/War Thunder/Вся флешка/не мои/АХ/АХ3/AX3.kicad_pcb",
-      "/run/media/War Thunder/Вся флешка/не мои/ХД/ХД2/ХД.kicad_pcb",
-      "/run/media/War Thunder/Вся флешка/не мои/КТ/КТ2/КТ2.kicad_pcb",
-      "/run/media/horizon/Ventoy4/Вся флешка/не мои/ДЛ/ДЛ/ДЛ.kicad_pcb"
+      "/run/media/War Thunder/Вся флешка/не мои/ХД/ХД2/ХД.kicad_pcb"
     ],
     "first_run_shown": false,
     "last_footprint3d_dir": "/usr/share/kicad/3dmodels/",

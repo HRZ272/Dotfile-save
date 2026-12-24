@@ -48,7 +48,7 @@
     "modules-left": [
         "hyprland/workspaces",      // 1. воркспейсы
         "custom/yandex",            // 2. Яндекс Музыка (бегущая строка)
-        "tray",                     // 3. системный трей
+        "custom/trayP",             // 3. системный трей
         "custom/colorpicker",       // 4. пипетка hyprpicker
         "image#myicon"              // 5. аватар
     ],
@@ -114,7 +114,7 @@
         "restart-interval": 3,
         "return-type": "json",
         "max-length": 42,
-        "on-click": "~/.config/waybar/scripts/widgetM.py",
+        "on-click": "qs -c /home/horizon/.config/waybar/quickshell/music/ ipc call music toggle",
         "tooltip": true,
         "tooltip-format": "Яндекс Музыка"
     },
@@ -127,10 +127,10 @@
     },
 
     // --- Трей ---------------------------------------------------------------
-    "tray": {
-        "icon-size": 18,
-        "spacing": 6,
-        "show-passive-items": false
+    "custom/trayP": {
+        "format": "⮟",
+        "tooltip": false,
+        "on-click": "python3 ~/.config/waybar/scripts/waybar-tray.py"
     },
 
     // --- Аватар -------------------------------------------------------------
@@ -139,7 +139,7 @@
         "size": 30,
         "interval": 60,
         "on-click-right": "xdg-open https://ru.pinterest.com/search/pins/?q=ellen%20joe&rs=rs&source_id=rs_Jqdxn1oH&eq=e&etslf=3662",
-        "on-click": "python3 ~/.config/waybar/scripts/widgetL.py"
+        "on-click": "qs -p ~/.config/waybar/quickshell/launcher ipc call launcher toggle"
     },
 
     // ────────────────────────────────────────────────────────────────────────
@@ -151,8 +151,8 @@
         "format": "{}",
         "tooltip": true,
         "interval": 1800,
-        "exec": "curl -s 'wttr.in/55.697726,37.321721?format=%c+%t&lang=ru'",
-        "on-click": "python3 ~/.config/waybar/scripts/weather_popup.py"
+        "exec": "~/.config/waybar/scripts/weather.sh",
+        "on-click": "qs -c ~/.config/waybar/quickshell/weather ipc call weather toggle"
     },
 
     // --- Часы ---------------------------------------------------------------
@@ -160,7 +160,7 @@
         "format": "{:%H:%M:%S}",
         "interval": 1,
         "format-alt": "{:%d.%m.%Y}",
-        "on-click-right": "~/.config/waybar/scripts/calendaR.py",
+        "on-click-right": "qs -p ~/.config/waybar/quickshell/calendar ipc call calendar toggle",
         "tooltip": false
     },
 
@@ -255,7 +255,7 @@
     "custom/surge": {
         "exec": "~/.config/waybar/scripts/temps.sh",
         "interval": 3,
-        "on-click": "python3 ~/.config/waybar/scripts/waybar-sysinfo.py",
+        "on-click": "qs -c /home/horizon/.config/waybar/quickshell/sysinfo/ ipc call sysinfo toggle",
         "format": "{}",
         "tooltip": false,
         "return-type": "json"
@@ -301,7 +301,7 @@
     // --- Питание ------------------------------------------------------------
     "custom/power": {
         "format": "⏻",
-        "on-click": "python3 ~/.config/waybar/scripts/waybar-power.py",
+        "on-click": "qs -p ~/.config/waybar/quickshell/power ipc call power toggle",
         "tooltip": false
     },
 

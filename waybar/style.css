@@ -31,7 +31,7 @@
    ========================================================================== */
 
 @import url("/home/horizon/.config/gtk-3.0/colors.css");
-
+@import url("/home/horizon/.config/waybar/tray-state.css");
 
 /* ============================================================================
    02. БАЗА: ШРИФТ И ОКНО
@@ -73,6 +73,7 @@ window#waybar {
 #custom-netspeed,
 #custom-txt,
 #custom-colorpicker,
+#custom-trayP,
 #cpu,
 #custom-volume,
 #memory,
@@ -98,6 +99,7 @@ window#waybar {
 #custom-colorpicker:hover,
 #custom-steam:hover,
 #custom-weather:hover,
+#custom-trayP:hover,
 #language:hover,
 #idle_inhibitor:hover,
 #custom-chromium_vol:hover,
@@ -217,6 +219,11 @@ window#waybar {
     background: linear-gradient(135deg, #45475a 0%, #3b3c4e 100%);
     border-color: #b4befe;
 }
+
+#custom-trayP {
+    font-size: 15px;
+}
+
 
 /* --- Кнопка показа/скрытия трея (custom/tray-toggle) ---------------------- */
 

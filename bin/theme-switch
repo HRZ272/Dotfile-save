@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""theme-switch: переключает тему системы crystal <-> hole (Hyprland, Waybar, обои, Fish, Fastfetch, ...).
+
+  theme-switch hole | crystal | toggle   применить и запомнить
+  theme-switch restore                   применить сохранённый режим заново (автозапуск, после reload Hyprland)
+  theme-switch newtab                    для бинда Alt+B: если активно окно Chromium с твоей новой вкладкой, переключить систему
+                                         в противоположный режим к режиму страницы (по заголовку вкладки) через delay секунд
+  theme-switch status | get              показать режим / последний лог
+
+Всё настраивается в ~/.config/theme/theme.json. Режим crystal = твой текущий вид, ничего не ломаем:
+исходные файлы хранятся рядом с суффиксом .crystal и возвращаются как были.
+"""
+import colorsys, fcntl, json, os, re, subprocess, sys, time
+
+HOME = os.path.expanduser('~')
+CFG = os.path.join(HOME, '.config/theme/theme.json')
+STATE = os.path.join(os.environ.get('XDG_STATE_HOME', os.path.join(HOME, '.local/state')), 'hrz-theme')
+MODE_F, LOG_F, LOCK_F = (os.path.join(STATE, n) for n in ('mode', 'last.log', 'lock'))
+COMMENTS = {'css': ('/* ', ' */'), '//': ('// ', ''), '#': ('# ', '')}   # как помечаем сгенерированный файл
+log_lines = []
+
+def log(s):
+    log_lines.append(s)
+    try: print(s, flush=True)
+    except OSError: pass      # stdout закрыт (запуск из бинда/хоста) — не страшно, лог пишется в файл
+
+def sh(cmd, **kw):
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=15, **kw)
+
+def read_mode():
+    try: return open(MODE_F).read().strip() or 'crystal'
+    except OSError: return 'crystal'
+
+# ---------- перекраска цветов ----------
+HEX = re.compile(r'#([0-9a-fA-F]{8}|[0-9a-fA-F]{6})(?![0-9A-Za-z_-])')
+RGBA = re.compile(r'rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)')
+
+def ember(r, g, b):
+    """Для цветов, которых нет в таблице: серые становятся тёплыми, насыщенные уходят в оранжево-янтарную гамму."""
+    h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+    if s < .2: h, s = 28 / 360, .12 + .25 * l
+    else: h, s, l = (18 + 32 * h) / 360, min(1, s * 1.1 + .05), l * .97
+    return tuple(round(c * 255) for c in colorsys.hls_to_rgb(h, l, s))
+
+def make_mapper(table, stats):
+    """Catppuccin Mocha -> hole: по таблице, остальное фильтром."""
+    rgb_table = {tuple(int(k[i:i + 2], 16) for i in (0, 2, 4)): tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) for k, v in table.items()}
+    def conv(rgb):
+        if rgb in rgb_table: stats['table'] += 1; return rgb_table[rgb]
+        stats['filter'] += 1; return ember(*rgb)
+    def on_hex(m):
+        s = m.group(1).lower(); rgb = conv(tuple(int(s[i:i + 2], 16) for i in (0, 2, 4)))
+        return '#%02x%02x%02x%s' % (*rgb, s[6:])
+    def on_rgba(m):
+        rgb = conv(tuple(int(m.group(i)) for i in (1, 2, 3)))
+        return 'rgba(%d,%d,%d,%s)' % (*rgb, m.group(4)) if m.group(4) is not None else 'rgb(%d,%d,%d)' % rgb
+    return lambda text: RGBA.sub(on_rgba, HEX.sub(on_hex, text))
+
+def make_exact(table, stats=None):
+    """Только перечисленные цвета (с # или без), всё остальное не трогаем: для Fish и Fastfetch с их своей палитрой."""
+    low = {k.lower(): v for k, v in table.items()}
+    rx = re.compile(r'(?<![0-9A-Fa-f])(' + '|'.join(re.escape(k) for k in sorted(table, key=len, reverse=True)) + r')(?![0-9A-Fa-f])', re.I)
+    def sub(m):
+        if stats is not None: stats['table'] += 1
+        return low[m.group(1).lower()]
+    return lambda text: rx.sub(sub, text)
+
+def apply_file(entry, mode, cfg):
+    path = os.path.expanduser(entry['path']); tpl = path + '.crystal'
+    if not os.path.exists(path): return log(f'файл: нет {path}, пропускаю')
+    o, c = COMMENTS[entry.get('comment', 'css')]
+    prefix = o + 'hrz-theme: hole'
+    marker = f'{prefix} | сгенерировано из «{os.path.basename(path)}.crystal», правь тот файл и запусти theme-switch hole{c}\n'
+    text = open(path, encoding='utf-8').read()
+    generated = text.startswith(prefix)
+    if mode == 'hole':
+        if generated:
+            if not os.path.exists(tpl): return log(f'файл: {path} уже перекрашен, а оригинала .crystal нет, пропускаю')
+            text = open(tpl, encoding='utf-8').read()
+        else:
+            open(tpl, 'w', encoding='utf-8').write(text)      # свежий оригинал (мог быть отредактирован руками)
+        stats = {'table': 0, 'filter': 0}
+        table = cfg.get('maps', {}).get(entry['map']) if entry.get('map') else None
+        out = make_exact(table, stats)(text) if table else make_mapper(cfg['map'], stats)(text)
+        for a, b in entry.get('replace', []): out = out.replace(a, b)
+        open(path, 'w', encoding='utf-8').write(marker + out)
+        log(f'файл: {os.path.basename(path)} перекрашен (по таблице: {stats["table"]}' + (f', фильтром: {stats["filter"]})' if not table else ')'))
+    elif generated and os.path.exists(tpl):
+        open(path, 'w', encoding='utf-8').write(open(tpl, encoding='utf-8').read())
+        log(f'файл: {os.path.basename(path)} возвращён из .crystal')
+    if entry.get('reload'): log(f'  reload: {entry["reload"]} -> код {sh(entry["reload"], shell=True).returncode}')
+
+# ---------- Hyprland ----------
+GRAD = re.compile(r'\s*(rgba?\([^)]*\))\s+(rgba?\([^)]*\))\s+(\d+(?:\.\d+)?)deg\s*')
+
+def lua_value(val):
+    g = GRAD.fullmatch(val)
+    if g: return '{ colors = { %s, %s }, angle = %s }' % (json.dumps(g[1]), json.dumps(g[2]), g[3])   # градиент рамки — таблица, не строка
+    return json.dumps(val, ensure_ascii=False)
+
+def hypr_set(key, val):
+    """Hyprland с Lua-конфигом (0.55+): hyprctl eval + hl.config; старее: hyprctl keyword."""
+    r = sh(['hyprctl', 'eval', 'hl.config({ ["%s"] = %s })' % (key.replace(':', '.'), lua_value(val))])
+    out = (r.stdout + r.stderr).strip(); how = 'eval'
+    if 'unknown request' in out.lower():
+        r = sh(['hyprctl', 'keyword', key, val]); out = (r.stdout + r.stderr).strip(); how = 'keyword'
+    return how, out, r.returncode == 0 and out.lower() in ('ok', '')
+
+def apply_hypr(mode, cfg):
+    for key, val in cfg.get('hypr', {}).get(mode, {}).items():
+        try: how, out, ok = hypr_set(key, val)
+        except (OSError, subprocess.SubprocessError) as e: return log(f'hypr: hyprctl недоступен ({e})')
+        log(f'hypr: {key} ({how}) -> {out or "(пусто)"}')
+        if not ok: log(f'  ВНИМАНИЕ: Hyprland не принял {key}')
+
+# ---------- Fish ----------
+def apply_fish(mode, cfg):
+    fc = cfg.get('fish')
+    if not fc: return
+    path = os.path.expanduser(fc['file']); pal = dict(fc['crystal'])
+    if mode == 'hole':
+        table = cfg.get('maps', {}).get(fc.get('map', ''))
+        if not table: return log('fish: нет таблицы цветов maps.' + str(fc.get('map')))
+        mapper = make_exact(table); pal = {k: mapper(v) for k, v in pal.items()}
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, 'w', encoding='utf-8').write(f'# hrz-theme: {mode} (пишет theme-switch, не править; подхватывается на следующем приглашении)\n'
+                                            + ''.join(f'set -g {k} {v}\n' for k, v in pal.items()))
+    log(f'fish: цвета {mode} записаны ({len(pal)} шт.)')
+
+# ---------- обои ----------
+def apply_wallpaper(mode, cfg):
+    w = cfg.get('wallpaper', {}).get(mode)
+    if not w: return
+    if 'swaybg' in w: sh(['pkill', '-x', 'swaybg']); time.sleep(0.3)     # старый swaybg висит вечно — убираем, иначе слои копятся
+    try:
+        subprocess.Popen(w, shell=True, start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        log(f'обои запущены: {w}')
+    except OSError as e: log(f'обои: не удалось запустить ({e})')
+
+NT_DEFAULT = {'class': 'chromium', 'titles': {'crystal': 'Новая вкладка', 'hole': 'Новая вкладка ◉'},
+              'delay': {'hole': 3.0, 'crystal': 0.8}, 'lock': 4.5}   # delay: когда на странице заканчивается вспышка
+
+def newtab_target(cfg):
+    """Alt+B в браузере: узнаём режим страницы по заголовку вкладки и возвращаем режим, в который надо перевести систему."""
+    nt = {**NT_DEFAULT, **cfg.get('newtab', {})}
+    try: w = json.loads(sh(['hyprctl', 'activewindow', '-j']).stdout or '{}')
+    except (OSError, subprocess.SubprocessError, ValueError): return None
+    if nt['class'] not in (w.get('class') or '').lower(): return None
+    title = w.get('title') or ''
+    if title.startswith(nt['titles']['hole']): page = 'hole'                 # «hole» длиннее «crystal», проверяем первым
+    elif title.startswith(nt['titles']['crystal']): page = 'crystal'
+    else: return None                                                        # другая вкладка: Alt+B тут ни при чём
+    ts_f = os.path.join(STATE, 'newtab.ts'); now = time.time()
+    try:
+        if now - float(open(ts_f).read()) < nt['lock']: return None         # страница игнорирует нажатия во время анимации — и мы тоже
+    except (OSError, ValueError): pass
+    open(ts_f, 'w').write(str(now))
+    target = 'crystal' if page == 'hole' else 'hole'
+    log(f'newtab: страница в режиме {page} -> систему в {target} через {nt["delay"][target]} с')
+    time.sleep(nt['delay'][target])
+    return target
+
+def apply(mode):
+    cfg = json.load(open(CFG, encoding='utf-8'))
+    log(f'== режим {mode} ({time.strftime("%H:%M:%S")})')
+    apply_hypr(mode, cfg)
+    for entry in cfg.get('files', []): apply_file(entry, mode, cfg)
+    apply_fish(mode, cfg)
+    apply_wallpaper(mode, cfg)
+    open(MODE_F, 'w').write(mode)
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else 'status'
+    os.makedirs(STATE, exist_ok=True)
+    if cmd in ('get',): return print(read_mode())
+    if cmd == 'status':
+        print('режим:', read_mode())
+        try: print(open(LOG_F).read())
+        except OSError: pass
+        return
+    if cmd == 'newtab':
+        cmd = newtab_target(json.load(open(CFG, encoding='utf-8')))
+        if not cmd: return
+    if cmd not in ('hole', 'crystal', 'toggle', 'restore'): return print(__doc__)
+    with open(LOCK_F, 'w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        mode = {'toggle': 'crystal' if read_mode() == 'hole' else 'hole', 'restore': read_mode()}.get(cmd, cmd)
+        try: apply(mode)
+        finally: open(LOG_F, 'w').write('\n'.join(log_lines) + '\n')
+
+if __name__ == '__main__':
+    main()

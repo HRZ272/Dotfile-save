@@ -1,0 +1,118 @@
+{
+  "_help": "crystal = как сейчас (ничего не меняется). hole = чёрно-оранжевая. map: цвета Catppuccin Mocha -> ember; неизвестные цвета перекрашиваются автоматически.",
+  "hypr": {
+    "crystal": {
+      "general:col.active_border": "rgba(b4befeee)",
+      "general:col.inactive_border": "rgb(000000)"
+    },
+    "hole": {
+      "general:col.active_border": "rgba(ff9a3cee) rgba(ff5a1fee) 45deg",
+      "general:col.inactive_border": "rgba(3a2412aa)"
+    }
+  },
+  "files": [
+    {
+      "path": "~/.config/waybar/style.css",
+      "reload": "pkill -SIGUSR2 waybar"
+    },
+    {
+      "path": "~/.config/fastfetch/config.jsonc",
+      "comment": "//",
+      "map": "violet",
+      "replace": [
+        [
+          "cachy.png",
+          "cachyorange.png"
+        ],
+        [
+          "105;75;155",
+          "150;90;30"
+        ]
+      ]
+    }
+  ],
+  "wallpaper": {
+    "crystal": "swaybg -i \"/home/horizon/Загрузки/dark-star.jpg\" -m fill",
+    "hole": "swaybg -i \"/home/horizon/Загрузки/black-hole.jpg\" -m fill"
+  },
+  "map": {
+    "f5e0dc": "ffe2cc",
+    "f2cdcd": "ffcfa8",
+    "f5c2e7": "ffb38a",
+    "cba6f7": "ff7a2f",
+    "f38ba8": "ff5a3c",
+    "eba0ac": "e0623a",
+    "fab387": "ffb86b",
+    "f9e2af": "ffd08a",
+    "a6e3a1": "c9b458",
+    "94e2d5": "ffa94d",
+    "89dceb": "ffc27a",
+    "74c7ec": "ff9a3c",
+    "89b4fa": "ffa24d",
+    "b4befe": "ff9a3c",
+    "cdd6f4": "f4ece2",
+    "bac2de": "d8c7b0",
+    "a6adc8": "c9b9a6",
+    "9399b2": "a89886",
+    "7f849c": "8a7a68",
+    "6c7086": "6b5a48",
+    "585b70": "4a3320",
+    "45475a": "3a2412",
+    "313244": "241609",
+    "1e1e2e": "0a0705",
+    "181825": "060403",
+    "11111b": "000000"
+  },
+  "maps": {
+    "violet": {
+      "A879E8": "FF9A3C",
+      "B58AFF": "FFB347",
+      "9D83E8": "E88A3A",
+      "8060C9": "C26A24",
+      "C7B1FF": "FFC98B",
+      "D5C4FF": "FFE2B8",
+      "E0D0FF": "FFEBD2",
+      "8DCAFF": "FFE0A8",
+      "FF6B9D": "FF4A3A",
+      "65527D": "6B5A48",
+      "594875": "5A4632",
+      "38205A": "3A2412",
+      "52317D": "5A3416"
+    }
+  },
+  "fish": {
+    "file": "~/.config/fish/hrz-colors.fish",
+    "map": "violet",
+    "crystal": {
+      "fish_color_normal": "C7B1FF",
+      "fish_color_command": "A879E8",
+      "fish_color_keyword": "B58AFF",
+      "fish_color_quote": "8DCAFF",
+      "fish_color_redirection": "9D83E8",
+      "fish_color_end": "8060C9",
+      "fish_color_error": "FF6B9D",
+      "fish_color_param": "D5C4FF",
+      "fish_color_comment": "65527D",
+      "fish_color_operator": "B58AFF",
+      "fish_color_escape": "8DCAFF",
+      "fish_color_autosuggestion": "594875",
+      "fish_color_selection": "--background=38205A",
+      "fish_color_search_match": "--background=52317D",
+      "hrz_c1": "A879E8",
+      "hrz_c2": "8DCAFF",
+      "hrz_c3": "C7B1FF"
+    }
+  },
+  "newtab": {
+    "class": "chromium",
+    "titles": {
+      "crystal": "Новая вкладка",
+      "hole": "Новая вкладка ◉"
+    },
+    "delay": {
+      "hole": 3.0,
+      "crystal": 0.8
+    },
+    "lock": 4.5
+  }
+}

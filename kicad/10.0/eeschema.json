@@ -466,15 +466,15 @@
   },
   "system": {
     "file_history": [
+      "/home/horizon/Загрузки/02_Дипломы/Дипломы финал/F/Хачатуров/Сдача/АХ3/AX3.kicad_sch",
+      "/home/horizon/Загрузки/02_Дипломы/Дипломы финал/F/Липатров/Сдача/ДЛ/ДЛ.kicad_sch",
       "/home/horizon/.var/app/org.telegram.desktop/data/TelegramDesktop/tdata/temp_data/Сдача/АХ3/AX3.kicad_sch",
       "untitled.kicad_sch",
       "/home/horizon/Загрузки/Diploma/Дипломы финал/F/Королёв/Сдача/КТ2/КТ2.kicad_sch",
       "/home/horizon/Загрузки/Diploma/Дипломы финал/F/Липатров/ДЛ/ДЛ.kicad_sch",
       "/home/horizon/Загрузки/Diploma/Дипломы финал/F/Хачатуров/Сдача/АХ3/AX3.kicad_sch",
       "/run/media/War Thunder/Вся флешка/не мои/АХ/АХ3/AX3.kicad_sch",
-      "/home/horizon/Загрузки/Diploma/курсач/курсач.kicad_sch",
-      "/run/media/War Thunder/Вся флешка/не мои/ДЛ/ДЛ/ДЛ.kicad_sch",
-      "/run/media/horizon/Ventoy4/Вся флешка/не мои/ДЛ/ДЛ/ДЛ.kicad_sch"
+      "/home/horizon/Загрузки/Diploma/курсач/курсач.kicad_sch"
     ],
     "first_run_shown": false,
     "last_imperial_units": 5,
@@ -544,7 +544,7 @@
     "pos_x": 0,
     "pos_y": 0,
     "size_x": 953,
-    "size_y": 516,
+    "size_y": 1032,
     "zoom_factors": [
       0.05,
       0.07,
